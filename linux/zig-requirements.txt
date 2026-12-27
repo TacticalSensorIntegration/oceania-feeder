@@ -1,0 +1,2 @@
+# Zig, the C compiler and linker for the static musl builds of readsb and AIS-catcher.
+ziglang==0.13.0.post1 --hash=sha256:5ff0f2cb0d583b4f94820909612043f62e4d1d9a8bed77ceec088a01fc2ef015

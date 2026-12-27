@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Network</title>
+<link rel="stylesheet" href="network.css">
+</head>
+<body>
+<div id="map"><canvas id="cv"></canvas>
+  <div id="zoom"><button id="zin" title="Zoom in">+</button><button id="zout" title="Zoom out">&minus;</button><button id="fit" title="Show everything">Fit</button></div>
+  <div id="credit"></div>
+</div>
+<div id="panel">
+  <h1>Network</h1>
+  <p class="hint"><a href="/">Local map</a></p>
+  <div class="row"><label for="nm">Within</label>
+    <select id="nm"><option>25</option><option>50</option><option selected>100</option><option>150</option><option>250</option></select> nm</div>
+  <div class="kinds">
+    <label><input type="checkbox" id="show-aircraft" checked> <span class="sw ac"></span>Aircraft <b id="n-aircraft"></b></label>
+    <p class="msg" id="s-aircraft"></p>
+    <label><input type="checkbox" id="show-ships" checked> <span class="sw sh"></span>Ships <b id="n-ships"></b></label>
+    <p class="msg" id="s-ships"></p>
+    <label><input type="checkbox" id="show-drones" checked> <span class="sw dr"></span>Drones <b id="n-drones"></b></label>
+    <p class="msg" id="s-drones"></p>
+  </div>
+  <h2>Selected</h2>
+  <p class="hint" id="none">Click a symbol.</p>
+  <table id="details"></table>
+  <p class="hint" id="attrib"></p>
+</div>
+<script src="network.js"></script>
+</body>
+</html>

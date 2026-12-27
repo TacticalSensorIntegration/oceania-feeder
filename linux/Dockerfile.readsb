@@ -1,0 +1,85 @@
+# Static readsb and AIS-catcher for the Linux feeder, cross-built with zig (musl) for amd64, arm64
+# and armv7 (`make readsb`). The feeder runs readsb network-only; where the install script sets up
+# the receiver too, a second service runs the same program with an RTL-SDR dongle. No ncurses. zlib,
+# zstd and libusb are built from release tarballs checked by SHA-256, the rest from pinned commits.
+#   docker build -f linux/Dockerfile.readsb --target out --output type=local,dest=dist/linux/readsb linux
+# The `verify` stage runs each binary under qemu-user and fails the build if one doesn't run.
+FROM debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS build
+ARG READSB_REF=5a43f40744ebbaf7f79f7ce9878f614a45609270
+ARG ZLIB_VERSION=1.4
+ARG ZLIB_SHA256=02dd159783677a749c04adbdd02b55b8a2bcc7e054f51b76b549199a916ad584
+ARG ZSTD_VERSION=1.6.0
+ARG ZSTD_SHA256=2ba599ae2a257976278e7e71e998433a387bfd18aa7b78678229fd5d84f5e9b8
+ARG LIBUSB_VERSION=1.0.30
+ARG LIBUSB_SHA256=fea36f34f9156400209595e300840767ab1a385ede1dc7ee893015aea9c6dbaf
+# v2.0.3 (knows the RTL-SDR Blog V4)
+ARG RTLSDR_REF=797f8143266d983c56d8f35d2d442527529dd8a5
+ENV DEBIAN_FRONTEND=noninteractive
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        binutils bzip2 ca-certificates cmake curl git make python3-pip xz-utils \
+    && rm -rf /var/lib/apt/lists/*
+COPY zig-requirements.txt /tmp/zig-requirements.txt
+RUN pip install --break-system-packages --no-cache-dir --require-hashes -r /tmp/zig-requirements.txt \
+    && ln -s "$(python3 -c 'import ziglang, os; print(os.path.dirname(ziglang.__file__))')/zig" /usr/local/bin/zig \
+    && zig version
+WORKDIR /work
+RUN curl -fsSLo zlib.tar.gz "https://github.com/madler/zlib/releases/download/v${ZLIB_VERSION}/zlib-${ZLIB_VERSION}.tar.gz" \
+    && echo "${ZLIB_SHA256}  zlib.tar.gz" | sha256sum -c - \
+    && curl -fsSLo zstd.tar.gz "https://github.com/facebook/zstd/releases/download/v${ZSTD_VERSION}/zstd-${ZSTD_VERSION}.tar.gz" \
+    && echo "${ZSTD_SHA256}  zstd.tar.gz" | sha256sum -c - \
+    && curl -fsSLo libusb.tar.bz2 "https://github.com/libusb/libusb/releases/download/v${LIBUSB_VERSION}/libusb-${LIBUSB_VERSION}.tar.bz2" \
+    && echo "${LIBUSB_SHA256}  libusb.tar.bz2" | sha256sum -c - \
+    && git clone -q https://github.com/osmocom/rtl-sdr.git rtl-sdr-src && git -C rtl-sdr-src checkout -q "$RTLSDR_REF" \
+    && test "$(git -C rtl-sdr-src rev-parse HEAD)" = "$RTLSDR_REF" \
+    && git clone -q https://github.com/wiedehopf/readsb.git readsb-src && git -C readsb-src checkout -q "$READSB_REF" \
+    && test "$(git -C readsb-src rev-parse HEAD)" = "$READSB_REF"
+COPY build-readsb.sh /work/build-readsb.sh
+RUN ./build-readsb.sh amd64 x86_64-linux-musl \
+ && ./build-readsb.sh arm64 aarch64-linux-musl \
+ && ./build-readsb.sh armv7 arm-linux-musleabihf -mcpu=cortex_a7 \
+ && mkdir -p /out/licenses \
+ && cp readsb-src/COPYING /out/licenses/readsb-COPYING.txt && cp readsb-src/LICENSE /out/licenses/readsb-LICENSE.txt \
+ && cp zlib-amd64/LICENSE /out/licenses/zlib-LICENSE.txt && cp zstd-amd64/LICENSE /out/licenses/zstd-LICENSE.txt \
+ && cp libusb-amd64/COPYING /out/licenses/libusb-COPYING.txt && cp rtl-sdr-src/COPYING /out/licenses/librtlsdr-COPYING.txt \
+ && printf 'readsb %s\nhttps://github.com/wiedehopf/readsb/tree/%s\nzlib %s, zstd %s, libusb %s, librtlsdr https://github.com/osmocom/rtl-sdr/tree/%s\n(static, built with zig cc for musl)\n' \
+      "$(cat readsb-src/version)" "$READSB_REF" "$ZLIB_VERSION" "$ZSTD_VERSION" "$LIBUSB_VERSION" "$RTLSDR_REF" > /out/licenses/SOURCES.txt
+
+# AIS-catcher: ships from an RTL-SDR dongle of their own, with the libraries built above.
+FROM build AS ais
+ARG AISCATCHER_REF=a3cb3bf8f30b462dff58c9b874dd9d932b45406a
+ARG AISCATCHER_TAG=v0.71
+RUN git -c advice.detachedHead=false clone -q --depth 1 -b "$AISCATCHER_TAG" https://github.com/jvde-github/AIS-catcher.git ais-src \
+    && test "$(git -C ais-src rev-parse HEAD)" = "$AISCATCHER_REF" \
+    && cp ais-src/LICENSE /out/licenses/AIS-catcher-LICENSE.txt \
+    && printf 'AIS-catcher https://github.com/jvde-github/AIS-catcher/tree/%s\n' "$AISCATCHER_REF" >> /out/licenses/SOURCES.txt
+COPY build-aiscatcher.sh /work/build-aiscatcher.sh
+FROM ais AS ais-amd64
+RUN ./build-aiscatcher.sh amd64 x86_64-linux-musl
+FROM ais AS ais-arm64
+RUN ./build-aiscatcher.sh arm64 aarch64-linux-musl
+FROM ais AS ais-armv7
+RUN ./build-aiscatcher.sh armv7 arm-linux-musleabihf -mcpu=cortex_a7
+
+FROM debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS verify
+ENV DEBIAN_FRONTEND=noninteractive
+RUN apt-get update && apt-get install -y --no-install-recommends file qemu-user \
+    && rm -rf /var/lib/apt/lists/*
+COPY --from=ais /out /out
+COPY --from=ais-amd64 /out/ais-catcher-linux-amd64 /out/
+COPY --from=ais-arm64 /out/ais-catcher-linux-arm64 /out/
+COPY --from=ais-armv7 /out/ais-catcher-linux-armv7 /out/
+WORKDIR /out
+RUN set -e; for a in amd64:x86_64 arm64:aarch64 armv7:arm; do \
+      f="readsb-linux-${a%%:*}"; \
+      file "$f" | tee -a verify.txt | grep -q 'statically linked'; \
+      v=$("qemu-${a##*:}" "./$f" --version 2>&1 | head -n1); echo "$f: $v" | tee -a verify.txt; \
+      echo "$v" | grep -q '^readsb version: 3\.'; \
+      "qemu-${a##*:}" "./$f" --help 2>&1 | grep -qi 'rtlsdr' || { echo "$f has no RTL-SDR support"; exit 1; }; \
+      f="ais-catcher-linux-${a%%:*}"; \
+      file "$f" | tee -a verify.txt | grep -q 'statically linked'; \
+      "qemu-${a##*:}" "./$f" -h 2>&1 | tee -a verify.txt | grep -q 'AIS-catcher' || { echo "$f doesn't run"; exit 1; }; \
+      if grep -aq 'libssl\|OpenSSL 3' "$f"; then echo "$f has TLS in it"; exit 1; fi; \
+    done; sha256sum readsb-linux-* ais-catcher-linux-* > SHA256SUMS
+
+FROM scratch AS out
+COPY --from=verify /out/ /

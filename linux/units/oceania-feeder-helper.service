@@ -1,0 +1,51 @@
+# Installed by the oceania-feeder install script; `install.sh --uninstall` removes it.
+# oceania-feeder: listens on 127.0.0.1 only and carries this receiver's data to the feed server
+# over a secure WebSocket, signed in with the feeder token in /etc/oceania-feeder/feeder.toml.
+[Unit]
+Description=Oceania feeder: oceania-feeder (sends this receiver's data to feed.oceania.watch)
+Documentation=https://oceania.watch
+After=network-online.target
+
+[Service]
+Type=exec
+User=oceania-feeder
+Group=oceania-feeder
+ExecStart=/opt/oceania-feeder/bin/oceania-feeder --config /etc/oceania-feeder/feeder.toml --state-dir /var/lib/oceania-feeder run
+Restart=always
+RestartSec=5
+# status.json lives here; /etc/oceania-feeder stays read-only for the service.
+StateDirectory=oceania-feeder
+StateDirectoryMode=0750
+UMask=0027
+
+# Sandboxing: no privileges, read-only system, nothing but network sockets.
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+ProcSubset=pid
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RemoveIPC=yes
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+SystemCallErrorNumber=EPERM
+MemoryMax=64M
+TasksMax=32
+LimitNOFILE=256
+
+[Install]
+WantedBy=multi-user.target

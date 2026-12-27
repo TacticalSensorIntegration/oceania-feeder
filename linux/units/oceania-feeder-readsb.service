@@ -1,0 +1,63 @@
+# Installed by the oceania-feeder install script; `install.sh --uninstall` removes it.
+# A network-only readsb: reads the receiver's Beast output and passes a reduced stream to
+# oceania-feeder on 127.0.0.1. It opens no listening ports, and writes only the local map's files.
+# Settings (source, feeder ID) are in /etc/oceania-feeder/readsb.env.
+[Unit]
+Description=Oceania feeder: readsb (reads this receiver's Beast output for oceania-feeder)
+Documentation=https://oceania.watch
+Wants=oceania-feeder-helper.service
+After=oceania-feeder-helper.service network.target
+
+[Service]
+Type=exec
+User=oceania-feeder
+Group=oceania-feeder
+EnvironmentFile=/etc/oceania-feeder/readsb.env
+# READSB_ALSO is a second source, where there is one (an RTL-SDR dongle and a serial receiver).
+# Every listening port stays at its default of 0 (off).
+ExecStart=/opt/oceania-feeder/bin/readsb --net-only --quiet \
+    --net-connector ${READSB_SOURCE},beast_in \
+    $READSB_ALSO \
+    --net-connector ${READSB_OUTPUT} \
+    --net-connector-delay 5 \
+    --write-json /run/oceania-feeder-map --write-json-every 1
+Restart=always
+RestartSec=5
+UMask=0027
+# aircraft.json and receiver.json for the local map (oceania-feeder, the same user, serves them).
+RuntimeDirectory=oceania-feeder-map
+RuntimeDirectoryMode=0750
+
+# Sandboxing: no privileges, read-only system, nothing but network sockets.
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectSystem=strict
+# The settings (read by systemd above) and the feeder's token next to them: not visible here.
+InaccessiblePaths=/etc/oceania-feeder
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+ProcSubset=pid
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RemoveIPC=yes
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+SystemCallErrorNumber=EPERM
+MemoryMax=128M
+TasksMax=64
+LimitNOFILE=256
+
+[Install]
+WantedBy=multi-user.target

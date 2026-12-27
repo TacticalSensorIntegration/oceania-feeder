@@ -1,0 +1,24 @@
+[graph]
+all-features = true
+
+[advisories]
+version = 2
+# zbus 5: any local user can cut `oceania-feeder rid` off the system bus. It notices and connects again
+# (rid.rs). Fixed in zbus 6, which has another API: drop this line with that upgrade.
+ignore = ["RUSTSEC-2026-0724"]
+
+[licenses]
+version = 2
+private = { ignore = true }
+allow = [
+  "MIT", "0BSD", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-2-Clause", "BSD-3-Clause", "ISC",
+  "Unicode-3.0", "MPL-2.0", "CDLA-Permissive-2.0",
+]
+
+[bans]
+multiple-versions = "warn"
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]

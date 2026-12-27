@@ -1,0 +1,6 @@
+/dist/
+target/
+__pycache__/
+/windows/tests/old/
+# Notes kept on this computer only, not published
+/notes/

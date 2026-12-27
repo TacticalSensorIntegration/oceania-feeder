@@ -1,0 +1,53 @@
+# Installed by the oceania-feeder install script; `install.sh --uninstall` removes it.
+# Enabled by the install script while /etc/oceania-feeder/rid.env says RID=on (`install.sh --rid
+# on|off`; on by default where there is Bluetooth). oceania-feeder rid asks BlueZ, the system
+# Bluetooth service, for discovery of drones' Remote ID adverts and posts what it hears to the feed
+# server with the feeder token in /etc/oceania-feeder/feeder.toml. Listen-only: it never turns
+# Bluetooth on or off, pairs, connects or changes a setting, so Bluetooth works as before.
+[Unit]
+Description=Oceania feeder: Remote ID (drones heard on this computer's Bluetooth, to feed.oceania.watch)
+Documentation=https://oceania.watch
+After=network-online.target bluetooth.service
+Wants=network-online.target
+ConditionPathExists=/etc/oceania-feeder/rid.env
+
+[Service]
+Type=exec
+User=oceania-feeder
+Group=oceania-feeder
+ExecStart=/opt/oceania-feeder/bin/oceania-feeder --config /etc/oceania-feeder/feeder.toml rid
+Restart=always
+RestartSec=10
+UMask=0027
+
+# Sandboxing: no privileges, read-only system, network sockets and the system bus.
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+ProcSubset=pid
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RemoveIPC=yes
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+SystemCallErrorNumber=EPERM
+MemoryMax=32M
+TasksMax=32
+LimitNOFILE=256
+
+[Install]
+WantedBy=multi-user.target

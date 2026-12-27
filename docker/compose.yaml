@@ -1,0 +1,62 @@
+# oceania-feeder in Docker, for Linux (64-bit PC, or Raspberry Pi 2 or newer). In this folder:
+#   docker compose up -d
+#   docker compose logs -f        shows the link and code to approve on the website
+# Settings are optional. Put them in a file named .env in this folder, then run `docker compose up -d` again:
+#   SOURCE=127.0.0.1:30005        a receiver to read (Beast output), or SOURCE=dongle for a USB dongle
+#   DEVICE=00001090               the dongle's serial number, if there is more than one
+#   GAIN=40                       the dongle's gain; set automatically without it
+#   AIRCRAFT_SERIAL=/dev/serial/by-id/usb-...   aircraft from a serial receiver, such as an Aerobits Aero
+#   AIS_SERIAL=/dev/serial/by-id/usb-...        ships from a serial AIS receiver, such as a dAISy
+#   AIS_DEVICE=00000162           ships from an RTL-SDR dongle with this serial number, or off
+#   AIS_CATCHER=on                ships from an AIS-catcher of your own: add the output -u 127.0.0.1 30662 to it
+#   ANTSDR=192.168.1.10           drones (DJI DroneID) from an ANTSDR E200 at this address, which sends to this
+#                                 computer's port 52002; for another port: ANTSDR=192.168.1.10:52010
+#   RID=on                        drones' Remote ID heard by this computer's Bluetooth (listen-only)
+#   MAP_PORT=8080                 the local map's port instead of 8504; 0 turns the map off
+# A dongle whose serial has 1090 in it is taken for aircraft, one with 162 or AIS in it for ships.
+name: oceania-feeder
+services:
+  feeder:
+    image: oceania-feeder:@VERSION@
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    container_name: oceania-feeder
+    restart: unless-stopped
+    init: true
+    # The computer's own network, to reach a receiver that only listens on 127.0.0.1. From other computers
+    # the feeder takes only the local map (port 8504) and, if one is set, the ANTSDR's address.
+    network_mode: host
+    environment:
+      SOURCE: ${SOURCE:-}
+      DEVICE: ${DEVICE:-}
+      GAIN: ${GAIN:-}
+      AIRCRAFT_SERIAL: ${AIRCRAFT_SERIAL:-}
+      AIS_SERIAL: ${AIS_SERIAL:-}
+      AIS_DEVICE: ${AIS_DEVICE:-}
+      AIS_CATCHER: ${AIS_CATCHER:-}
+      ANTSDR: ${ANTSDR:-}
+      RID: ${RID:-}
+      MAP_PORT: ${MAP_PORT:-}
+      SERVER: ${SERVER:-}
+    volumes:
+      - settings:/etc/oceania-feeder
+      - /dev/bus/usb:/dev/bus/usb
+      - /dev:/host-dev:ro # for serial ports; the rules below say which devices can be opened
+      - /run/dbus:/host-dbus:ro # the computer's Bluetooth service, for RID=on
+    # USB devices (189), also after the dongle is unplugged and plugged in again.
+    device_cgroup_rules:
+      - "c 189:* rw"
+      - "c 188:* rw" # ttyUSB
+      - "c 166:* rw" # ttyACM
+      - "c 204:* rw" # ttyAMA, a Raspberry Pi's serial pins
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    tmpfs: [/run, /tmp, /var/lib/oceania-feeder]
+    logging:
+      driver: json-file
+      options: { max-size: 5m, max-file: "2" }
+
+volumes:
+  settings:

@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Oceania Feeder - setup</title>
+<link rel="stylesheet" href="/libs/ol-8.2.0.css">
+<link rel="stylesheet" href="/setup/setup.css">
+</head>
+<body>
+<div id="map"></div>
+<aside id="panel">
+  <p class="msg err" id="nodongle" hidden></p>
+  <nav id="tabs">
+    <button type="button" id="tabbtn-position" data-tab="position">Antenna position</button>
+    <button type="button" id="tabbtn-account" data-tab="account">Account</button>
+    <button type="button" id="tabbtn-settings" data-tab="settings">Settings</button>
+  </nav>
+
+  <section id="tab-account" hidden>
+    <h1>oceania.watch account</h1>
+    <div id="acct-loading"><p class="hint">Asking the feeder...</p></div>
+
+    <div id="acct-unavailable" hidden>
+      <p class="msg err">The feeder service isn't running.</p>
+      <p class="hint">Start it from the feeder's icon near the clock (Service, then Start), or restart the PC. This page tries again by itself.</p>
+    </div>
+
+    <div id="acct-unlinked" hidden>
+      <p class="msg warn">Not linked to oceania.watch yet.</p>
+      <p>Until this PC is linked to an oceania.watch account, the aircraft it receives are shown on this PC's own map only. To link it you get a short code here and approve it on the website. No password is typed on this PC.</p>
+      <button type="button" class="primary" id="acct-link">Link this PC to your oceania.watch account</button>
+    </div>
+
+    <div id="acct-starting" hidden>
+      <p>Getting a code from oceania.watch...</p>
+      <button type="button" class="acct-cancel">Cancel</button>
+    </div>
+
+    <div id="acct-waiting" hidden>
+      <p>Enter this code on the website to link this PC:</p>
+      <div id="acct-code" aria-label="Code"></div>
+      <p>Go to <span id="acct-uri" class="uri"></span> and sign in, or press the button: it opens the website with the code filled in.</p>
+      <button type="button" class="primary" id="acct-open">Open the website</button>
+      <p class="hint" id="acct-left"></p>
+      <p class="hint">This page notices by itself when the code has been approved.</p>
+      <button type="button" class="acct-cancel">Cancel</button>
+    </div>
+
+    <div id="acct-cancelling" hidden>
+      <p>Cancelling...</p>
+    </div>
+
+    <div id="acct-linked" hidden>
+      <p class="msg ok">This PC is linked to your oceania.watch account.</p>
+      <table id="acct-table">
+        <tr id="acct-feeder-row"><td>Feeder</td><td id="acct-feeder"></td></tr>
+        <tr><td>Aircraft data</td><td id="acct-beast"></td></tr>
+        <tr><td>MLAT</td><td id="acct-mlat"></td></tr>
+      </table>
+      <p id="acct-rejected" class="msg err" hidden>The website no longer accepts this PC (the feeder was removed there, or its link was replaced). Link it again to carry on feeding.</p>
+      <p>Set this feeder's location at <a href="https://my.oceania.watch" target="_blank" rel="noopener noreferrer">https://my.oceania.watch</a>. MLAT starts once it is set there.</p>
+      <p class="hint">To stop feeding from this PC, remove the feeder on the website. To move this PC to another account, or after removing it, link again.</p>
+      <button type="button" id="acct-again">Link again</button>
+    </div>
+
+    <div id="acct-error" hidden>
+      <p class="msg err" id="acct-message"></p>
+      <div class="row"><button type="button" class="primary small" id="acct-retry">Try again</button><button type="button" id="acct-dismiss">Close</button></div>
+    </div>
+
+    <p class="msg err" id="acct-note" hidden></p>
+  </section>
+
+  <section id="tab-settings" hidden>
+    <h1>Settings</h1>
+    <form id="set-form" autocomplete="off">
+      <fieldset id="set-all">
+        <h2>Aircraft</h2>
+        <div class="field"><label for="set-dongle">RTL-SDR</label><select id="set-dongle"></select></div>
+        <div class="field"><label for="set-gain">Gain</label><input id="set-gain" placeholder="auto"></div>
+        <div class="field"><label for="set-aircraft_port">Serial receiver</label><select id="set-aircraft_port"></select></div>
+        <p class="hint">Serial: an Aerobits, for example. Gain is "auto" or a number of dB such as 38.6.</p>
+        <label class="check"><input type="checkbox" id="set-mlat"> Send the extra messages MLAT needs</label>
+
+        <h2>Ships (AIS)</h2>
+        <div class="field"><label for="set-ais_port">Serial receiver</label><select id="set-ais_port"></select></div>
+        <div class="field"><label for="set-ais_baud">Speed (baud)</label><input id="set-ais_baud" inputmode="numeric"></div>
+        <div class="field"><label for="set-ais_dongle">RTL-SDR</label><select id="set-ais_dongle"></select></div>
+        <p class="hint">Serial: a dAISy, for example, which sends at 38400. Ships are sent once this PC is linked.</p>
+
+        <h2>Drones</h2>
+        <div class="field"><label for="set-antsdr">ANTSDR address</label><input id="set-antsdr" spellcheck="false" placeholder="none" list="set-antsdr_usual"></div>
+        <datalist id="set-antsdr_usual"><option value="192.168.1.10">as delivered</option></datalist>
+        <div class="field"><label for="set-antsdr_port">Port</label><input id="set-antsdr_port" inputmode="numeric"></div>
+        <p class="hint">An ANTSDR E200 with the DJI DroneID firmware: its address in your network (192.168.1.10 as delivered), and the port it sends to on this PC. Leave the address empty if you have none. Drones are sent once this PC is linked.</p>
+        <p class="hint" id="set-antsdr_says"></p>
+
+        <div class="row"><button type="button" id="set-find">Find receivers</button><button type="button" id="set-test">Test the dAISy</button><button type="button" id="set-antsdr_test">Test the ANTSDR</button></div>
+        <p class="hint">Finding listens to the free COM ports for about 15 seconds. The test pauses the feeder's connection for up to a minute.</p>
+        <ul id="set-notes" class="msg warn"></ul>
+
+        <details id="set-own"><summary>A server of your own</summary>
+          <p class="hint">Only used while this PC isn't linked to oceania.watch. Leave the host empty if you have none.</p>
+          <div class="field"><label for="set-host">Host</label><input id="set-host" spellcheck="false"></div>
+          <div class="field"><label for="set-port">Port</label><input id="set-port" inputmode="numeric"></div>
+        </details>
+
+        <button type="submit" class="primary">Save</button>
+      </fieldset>
+    </form>
+    <div id="set-status" role="status"></div>
+    <p class="hint">Windows asks for permission when you save. If you see no question, look for a flashing shield on the taskbar. The feeder uses the new settings within a few seconds.</p>
+    <p class="hint">Receiver ID: <span id="set-uuid"></span></p>
+  </section>
+
+  <section id="tab-position-linked" hidden>
+    <h1>Feeder location</h1>
+    <p>This PC is linked to your oceania.watch account, so its location is not kept here.</p>
+    <p>Set this feeder's location at <a href="https://my.oceania.watch" target="_blank" rel="noopener noreferrer">https://my.oceania.watch</a>.</p>
+  </section>
+
+  <section id="tab-position">
+  <h1>Antenna position</h1>
+  <p class="msg warn">Not linked to oceania.watch yet. Link this PC on the <a href="#account">Account</a> tab first: its location is then set on the website, not here.</p>
+  <p class="hint">The map starts on the aircraft your receiver has decoded, so the antenna is somewhere near the middle. <b>Click where the antenna is</b>: that sets the latitude, longitude and ground height in one go. Zoom right in on the satellite view and aim for the exact spot (MLAT needs a few metres).</p>
+
+  <p class="hint" id="traffic">Looking for aircraft...</p>
+  <div class="row"><button type="button" id="zoomtraffic">Zoom to aircraft</button><button type="button" id="locate">Use this PC's location</button></div>
+  <p class="hint" id="locatenote"></p>
+  <div class="row">
+    <label><input type="radio" name="layer" value="sat" checked> Satellite</label>
+    <label><input type="radio" name="layer" value="osm"> Street map</label>
+  </div>
+
+  <div class="grid">
+    <label for="lat">Latitude</label><input id="lat" inputmode="decimal" autocomplete="off">
+    <label for="lon">Longitude</label><input id="lon" inputmode="decimal" autocomplete="off">
+  </div>
+  <div class="row">
+    <span>Nudge</span>
+    <input id="step" value="1" size="3" title="metres per press"> m
+    <button type="button" data-n="1" data-e="0">N</button><button type="button" data-n="-1" data-e="0">S</button>
+    <button type="button" data-n="0" data-e="-1">W</button><button type="button" data-n="0" data-e="1">E</button>
+  </div>
+
+  <h2>Height</h2>
+  <div class="grid">
+    <label for="ground">Ground (m above sea level)</label><input id="ground" inputmode="decimal" autocomplete="off">
+    <label for="agl">Antenna above ground (m)</label><input id="agl" inputmode="decimal" autocomplete="off">
+  </div>
+  <div class="row">
+    <button type="button" id="lookup">Look up ground height</button>
+    <span class="hint" id="lookupnote">Filled in when you click the map (from open-meteo.com, about 90 m grid). Correct it if you know better.</span>
+  </div>
+  <div class="row">Presets:
+    <button type="button" data-agl="3">Mast 3</button><button type="button" data-agl="5">Roof 5</button><button type="button" data-agl="8">2-storey 8</button>
+  </div>
+
+  <table id="result">
+    <tr><td>Antenna above sea level</td><td id="amsl">-</td></tr>
+    <tr><td>Geoid offset (EGM96)</td><td id="geoid">-</td></tr>
+    <tr><td><b>Ellipsoid height (sent to MLAT)</b></td><td><b id="ell">-</b></td></tr>
+  </table>
+
+  <button type="button" id="save" class="primary" disabled>Save to feeder</button>
+  <div id="status" role="status"></div>
+  <p class="hint">The feeder uses the new position within a few seconds of saving (no administrator prompt). The position stays on this PC (it also goes to your own server's MLAT, if you entered one in Settings); the map tiles come from the internet.</p>
+  </section>
+</aside>
+<script src="/libs/egm96-universal-1.1.0.min.js"></script>
+<script src="/libs/ol-custom-10.9.0.js"></script>
+<script src="/setup/setup.js"></script>
+<script src="/setup/settings.js"></script>
+<script src="/setup/account.js"></script>
+</body>
+</html>

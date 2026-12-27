@@ -1,0 +1,57 @@
+# Installed by the oceania-feeder install script; `install.sh --uninstall` removes it.
+# Ships from an RTL-SDR dongle of their own: AIS-catcher decodes them and hands the AIS sentences to
+# oceania-feeder-ais.service on 127.0.0.1. It can reach nothing but this computer, and sharing with
+# AIS-catcher's own website is off. Runs only while /etc/oceania-feeder/ais-radio.env exists.
+[Unit]
+Description=Oceania feeder: ships from an RTL-SDR dongle (AIS-catcher, for this computer only)
+Documentation=https://oceania.watch
+ConditionPathExists=/etc/oceania-feeder/ais-radio.env
+After=oceania-feeder-ais.service
+# A dongle that was unplugged is waited for, however long that takes.
+StartLimitIntervalSec=0
+
+[Service]
+Type=exec
+User=oceania-feeder
+Group=oceania-feeder
+EnvironmentFile=/etc/oceania-feeder/ais-radio.env
+ExecStart=/opt/oceania-feeder/bin/ais-catcher -d ${AIS_DEVICE} $AIS_RADIO_ARGS -X OFF -q -u 127.0.0.1 30662
+Restart=always
+RestartSec=10
+UMask=0077
+Nice=-5
+
+# Sandboxing: no privileges, read-only system, RTL-SDR dongles and network sockets only.
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectSystem=strict
+InaccessiblePaths=/etc/oceania-feeder
+ProtectHome=yes
+PrivateTmp=yes
+# USB devices only, and of those only what the udev rule opens to this group: RTL-SDR dongles.
+DevicePolicy=closed
+DeviceAllow=char-usb_device rw
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectHostname=yes
+ProtectProc=invisible
+RestrictAddressFamilies=AF_INET AF_UNIX AF_NETLINK
+IPAddressDeny=any
+IPAddressAllow=localhost
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RemoveIPC=yes
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged
+SystemCallErrorNumber=EPERM
+MemoryMax=192M
+TasksMax=64
+LimitNOFILE=256
+
+[Install]
+WantedBy=multi-user.target

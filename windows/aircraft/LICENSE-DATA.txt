@@ -1,0 +1,20 @@
+The aircraft list
+=================
+
+aircraft-au.csv, types.json and airports-au.json, and the files of the local map made from them (its db2 folder),
+are combined and changed from:
+
+Australian aircraft register
+  (c) Civil Aviation Safety Authority, licensed under CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
+  https://www.casa.gov.au/aircraft/aircraft-registration/aircraft-register
+  Changed: ICAO addresses worked out from the registrations; only registration, type, maker and model kept.
+  CASA does not endorse this software.
+
+Mictronics aircraft database (Australian military and other aircraft, aircraft types)
+  Contains information from the Mictronics aircraft database, which is made available under the
+  Open Data Commons Attribution License (ODC-By) 1.0: https://opendatacommons.org/licenses/by/1-0/
+  https://github.com/Mictronics/aircraft-database
+  Changed: only Australia's addresses kept.
+
+OurAirports (airport positions)
+  Public domain: https://ourairports.com/data/
