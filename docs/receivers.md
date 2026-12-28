@@ -8,7 +8,7 @@
 | dAISy | ships | by its USB name |
 | Another AIS receiver, on a serial port | ships | by what it sends |
 | The computer's Bluetooth and Wi-Fi | drones (Remote ID) | by itself |
-| ANTSDR E200 | drones (DJI DroneID) | by the address you give |
+| MT7921 USB Wi-Fi dongle, on Windows | drones (DJI, ExpressLRS, video) | by itself, after [its driver](windows.md#usb-drivers), if your version has the detector |
 
 To set them up:
 
@@ -48,14 +48,3 @@ Drone and pilot positions are shown to everyone signed in to oceania.watch.
 - **Raspberry Pi and Linux:** Bluetooth, through the system's Bluetooth service (BlueZ). It is on where there is Bluetooth; `sudo bash install.sh --rid off` turns it off. Wi-Fi Remote ID would need a second Wi-Fi adapter in monitor mode, which the feeder doesn't set up.
 - **Windows:** Bluetooth, and the Wi-Fi networks Windows finds by itself (the feeder never starts a scan). To turn it off, add `rid=off` to `%ProgramData%\Oceania Feeder\feeder.ini`.
 - To see what it hears without sending anything: `oceania-feeder rid --print`.
-
-**DJI DroneID** comes from an ANTSDR E200 with the DJI DroneID firmware. That firmware is two zip files in the file list of [alphafox02/antsdr_dji_droneid](https://github.com/alphafox02/antsdr_dji_droneid) (archived in October 2026, so there will be no newer ones there); its README says which to use and how to put it on the SD card. The ANTSDR connects to the feeder, and the feeder listens to the ANTSDR's address only, so each needs the other's address:
-
-1. As delivered the ANTSDR is at 192.168.1.10. Give it an address in your own network (`ipaddr_eth`).
-2. In the ANTSDR, set the feeder's address and port 52002 (`tcp_serverip` and `tcp_serverport`).
-3. In the feeder, set the ANTSDR's address:
-   - **Raspberry Pi and Linux:** `sudo bash install.sh --antsdr 192.0.2.10`; `--antsdr off` stops it.
-   - **Docker:** `ANTSDR=192.0.2.10` in `.env`.
-   - **Windows:** in **Settings**, under **Drones**. Saving also opens Windows Firewall for that address. **Test the ANTSDR** says whether anything answers at the address, what to set in the ANTSDR, and whether it has connected.
-
-For another port than 52002, give it with the address (`--antsdr 192.0.2.10:52010`, `ANTSDR=192.0.2.10:52010`, or **Port** on Windows) and set the same in the ANTSDR.

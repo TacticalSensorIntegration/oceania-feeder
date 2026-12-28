@@ -33,7 +33,7 @@ It installs no packages and runs as its own user without privileges. If an insta
 | its services | `/etc/systemd/system/oceania-feeder-*.service` |
 | one rule that lets it use the dongle, if it uses one itself | `/etc/udev/rules.d/90-oceania-feeder-rtlsdr.rules` |
 
-From your network it accepts only the local map on port 8504 and, if you set up an ANTSDR, that device's address on port 52002.
+From your network it accepts only the local map on port 8504.
 
 Only one program can use a dongle. If you later install another receiver program for the same dongle, uninstall this feeder first.
 
@@ -53,7 +53,6 @@ sudo bash install.sh --device 00001090
 | `--ais DEVICE` or `off` | ships from a serial AIS receiver |
 | `--ais-radio SERIAL` or `off` | ships from a second RTL-SDR dongle |
 | `--ais-catcher on` or `off` | ships from the AIS-catcher you already have |
-| `--antsdr IP[:PORT]` or `off` | drones from an ANTSDR E200 |
 | `--rid on` or `off` | Remote ID from this computer's Bluetooth (on by default where there is Bluetooth) |
 | `--server HOST[:PORT]` | another feed server |
 | `--bundle FILE` | the `.tar.gz`, if it is not next to `install.sh` |
@@ -84,5 +83,4 @@ sudo journalctl -u oceania-feeder-receiver -n 50
 | `oceania-feeder-mlat` | MLAT |
 | `oceania-feeder-aircraft-serial` | a serial aircraft receiver |
 | `oceania-feeder-ais`, `oceania-feeder-ais-radio` | ships, and the dongle that receives them |
-| `oceania-feeder-drones` | an ANTSDR |
 | `oceania-feeder-rid` | Remote ID, where there is Bluetooth |

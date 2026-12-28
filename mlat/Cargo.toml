@@ -1,0 +1,27 @@
+[package]
+name = "oceania-mlat"
+version = "0.2.0-alpha"
+edition = "2024"
+rust-version = "1.99"
+publish = false
+license = "GPL-3.0-or-later"
+repository = "https://github.com/TacticalSensorIntegration/oceania-feeder"
+description = "An MLAT client: sends an mlat-server what a Mode S receiver hears, with exact times"
+
+[dependencies]
+clap = { version = "4", default-features = false, features = ["std", "derive", "help", "usage", "error-context"] }
+# The packed connection (pure Rust).
+flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
+rand = { version = "0.9", default-features = false, features = ["std", "std_rng", "os_rng", "thread_rng"] }
+serde_json = "1"
+tokio = { version = "1", features = ["macros", "rt", "net", "io-util", "time", "sync"] }
+
+[dev-dependencies]
+tempfile = "3"
+tokio = { version = "1", features = ["macros", "rt", "rt-multi-thread", "net", "io-util", "time", "sync", "test-util"] }
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true

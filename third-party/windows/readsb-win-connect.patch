@@ -1,0 +1,49 @@
+diff --git a/compat/win/include/winshim.h b/compat/win/include/winshim.h
+index a873490..779d6a7 100644
+--- a/compat/win/include/winshim.h
++++ b/compat/win/include/winshim.h
+@@ -178,6 +178,36 @@ static __inline int win_accept4(int s, struct sockaddr *addr, int *addrlen, int
+     return c;
+ }
+ 
++/* Winsock does not set errno. A non-blocking connect() fails with WSAEWOULDBLOCK while the
++ * connection is in progress, which readsb expects to see as EINPROGRESS. */
++static __inline int win_connect(int s, const struct sockaddr *addr, int addrlen) {
++    int r = connect((SOCKET)s, addr, addrlen);
++    if (r < 0) {
++        switch (WSAGetLastError()) {
++        case WSAEWOULDBLOCK:
++        case WSAEINPROGRESS:
++            errno = EINPROGRESS;
++            break;
++        case WSAECONNREFUSED:
++            errno = ECONNREFUSED;
++            break;
++        case WSAETIMEDOUT:
++            errno = ETIMEDOUT;
++            break;
++        case WSAENETUNREACH:
++            errno = ENETUNREACH;
++            break;
++        case WSAEHOSTUNREACH:
++            errno = EHOSTUNREACH;
++            break;
++        default:
++            errno = EINVAL;
++            break;
++        }
++    }
++    return r;
++}
++
+ int win_getpriority(int which, int who);
+ int win_setpriority(int which, int who, int prio);
+ 
+@@ -216,6 +246,7 @@ int win_close(int fd);
+ 
+ #define fcntl win_fcntl
+ #define socket win_socket
++#define connect(s, a, l) win_connect(s, a, l)
+ #ifndef accept4
+ #define accept4 win_accept4
+ #endif

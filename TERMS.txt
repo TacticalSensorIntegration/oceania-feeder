@@ -1,0 +1,11 @@
+Oceania Feeder
+Copyright (c) 2026 Tactical Sensor Integration. All rights reserved.
+
+You may install and use this program, free of charge, to feed oceania.watch.
+You may not sell it, or change it and pass it on.
+
+It comes without any warranty and is not for navigation or safety.
+
+oceania-mlat (the MLAT client) is under the GNU General Public License, version 3 or later, and the other
+programs that come with it are under licences of their own: these terms don't limit your rights to them.
+See THIRD-PARTY.md, or the licenses folder of the download.

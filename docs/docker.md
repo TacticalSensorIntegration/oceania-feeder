@@ -41,7 +41,6 @@ To choose yourself, make a file named `.env` next to `compose.yaml` and run `doc
 | `AIS_SERIAL=/dev/serial/by-id/usb-...` | ships from a serial AIS receiver, such as a dAISy |
 | `AIS_DEVICE=00000162` or `off` | ships from the RTL-SDR dongle with this serial |
 | `AIS_CATCHER=on` | ships from an AIS-catcher of your own that sends to `127.0.0.1` port 30662 (UDP) |
-| `ANTSDR=192.168.1.10` or `192.168.1.10:52010` | drones from an ANTSDR E200 at this address, which sends to this computer's port 52002 or the one given |
 | `RID=on` | drones' Remote ID from this computer's Bluetooth |
 | `MAP_PORT=8080` | the local map on another port than 8504; `0` turns it off |
 | `SERVER=HOST` | another feed server |
